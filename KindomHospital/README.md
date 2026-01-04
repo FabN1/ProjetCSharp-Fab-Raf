@@ -49,6 +49,8 @@ Le projet suit une séparation en couches  minimale : `Presentation`, `Applicati
   - `Infrastructure/Configurations/` : configurations du modèle (ex. `IEntityTypeConfiguration<T>` pour EF Core) et règles de mapping/domaine.
   - `Infrastructure/Repositories/` : implémentations concrètes des interfaces de dépôt (repositories) pour accéder aux données (ex. via EF Core). 
   - Rôle : contenir les règles métier, invariants...
+  - `Infrastructure/Data/` : contexte de base de données.
+  - `Infrastructure/Data/csv` : fichiers CSV utilisés pour les données de la basse de donnée.
 
 ## Intégration et responsabilités
 
@@ -78,6 +80,8 @@ Le projet suit une séparation en couches  minimale : `Presentation`, `Applicati
 
 ---
 
+- `dotnet ef migrations add [nom migration] --project KindomHospital/KindomHospital.csproj -o Infrastructure/Migrations` — ajouter une migration EF Core
+- `dotnet ef database update --project KindomHospital/KindomHospital.csproj` — appliquer les migrations à la base de données
 ## Packages NuGet nécessaires
 
 Pour exploiter pleinement cette architecture, voici les principaux packages NuGet à installer?:

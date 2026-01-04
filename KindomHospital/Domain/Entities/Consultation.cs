@@ -11,11 +11,11 @@ public class Consultation
     [Required]
     public int doctorId { get; set; }
     [ForeignKey(nameof(doctorId))]
-    public Doctor doctor { get; set; } = null!;
+    public Doctor? doctor { get; set; }
     [Required]
     public int patientId { get; set; }
     [ForeignKey(nameof(patientId))]
-    public Patient patient { get; set; } = null!;
+    public Patient? patient { get; set; }
     [Required]
     public DateTime Date { get; set; }
     [Required]

@@ -1,0 +1,17 @@
+using KindomHospital.Domain.Entities;
+using KindomHospital.Application.DTOs;
+
+namespace KindomHospital.Application.Mappers;
+
+public static class ConsultationMapper
+{
+    public static ConsultationDto ToDto(Consultation c) => new ConsultationDto
+    {
+        id = c.id,
+        doctorId = c.doctorId,
+        patientId = c.patientId,
+        Date = c.Date,
+        hour = c.hour,
+        reason = c.reason
+    };
+}

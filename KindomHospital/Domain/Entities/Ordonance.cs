@@ -11,14 +11,14 @@ public class Ordonance
     [Required]
     public int doctorId { get; set; }
     [ForeignKey(nameof(doctorId))]
-    public Doctor doctor { get; set; } = null!;
+    public Doctor? doctor { get; set; }
     [Required]
     public int patientId { get; set; }
     [ForeignKey(nameof(patientId))]
-    public Patient patient { get; set; } = null!;
+    public Patient? patient { get; set; }
     public int? consultationId { get; set; }
     [ForeignKey(nameof(consultationId))]
-    public Consultation consultation { get; set; } = null!;
+    public Consultation? consultation { get; set; }
     [Required]
     public DateOnly date { get; set; }
     [MaxLength(255)]

@@ -11,11 +11,11 @@ public class OrdonanceLigne
     [Required]
     public int ordonanceId { get; set; }
     [ForeignKey(nameof(ordonanceId))]
-    public Ordonance ordonance { get; set; } = null!;
+    public Ordonance? ordonance { get; set; }
     [Required]
     public int medicamentId { get; set; }
     [ForeignKey(nameof(medicamentId))]
-    public Médicament médicament { get; set; } = null!;
+    public Médicament? médicament { get; set; }
     [Required]
     [MaxLength(50)]
     public string dosage { get; set; } = string.Empty;
@@ -28,6 +28,6 @@ public class OrdonanceLigne
     [MaxLength(255)]
     public string? instructions { get; set; } = string.Empty;
     [Required]
-    [Range(1, int.MaxValue, ErrorMessage = "Quantity must be greater than 0")]
+    [Range(1, int.MaxValue, ErrorMessage = "Quantity <= 0")]
     public int quantity { get; set; }
 }
