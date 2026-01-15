@@ -33,11 +33,11 @@ public class MedicamentsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<MedicamentDto>> PostMedicament(Médicament medicament)
+    public async Task<ActionResult<MedicamentDto>> PostMedicament(MedicamentDto dto)
     {
         try
         {
-            var created = await _service.Create(medicament);
+            var created = await _service.Create(dto);
             return CreatedAtAction(nameof(GetMedicament), new { id = created.id }, created);
         }
         catch (InvalidOperationException ex)

@@ -35,8 +35,10 @@ public class OrdonanceService
         return o == null ? null : OrdonanceMapper.ToDto(o);
     }
 
-    public async Task<OrdonanceDto> Create(Ordonance ordonance)
+    public async Task<OrdonanceDto> Create(OrdonanceDto dto)
     {
+        var ordonance = OrdonanceMapper.ToEntity(dto);
+
         if (!await _context.Doctors.AnyAsync(d => d.id == ordonance.doctorId))
             throw new InvalidOperationException($"DoctorId {ordonance.doctorId} invalide");
 
@@ -70,23 +72,32 @@ public class OrdonanceService
         return OrdonanceMapper.ToDto(ordonance);
     }
 
-    public async Task<bool> Update(int id, Ordonance ordonance)
+    public async Task<bool> Update(int id, OrdonanceDto dto)
     {
-        if (id != ordonance.id) return false;
+        if (id != dto.id) return false;
 
-        _context.Entry(ordonance).State = EntityState.Modified;
+        var existing = await _context.Ordonances
+            .Include(o => o.ordonanceLignes)
+            .FirstOrDefaultAsync(o => o.id == id);
 
-        try
+        if (existing == null)
+            return false;
+
+        existing.doctorId = dto.doctorId;
+        existing.patientId = dto.patientId;
+        existing.consultationId = dto.consultationId;
+        existing.date = dto.date;
+        existing.notes = dto.notes;
+
+
+        foreach (var ligneDto in dto.lignes)
         {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            if (!_context.Ordonances.Any(o => o.id == id))
-                return false;
-            throw;
+            var ligne = OrdonanceMapper.ToEntity(ligneDto);
+            ligne.ordonanceId = id;
+            existing.ordonanceLignes.Add(ligne);
         }
 
+        await _context.SaveChangesAsync();
         return true;
     }
 
@@ -103,6 +114,35 @@ public class OrdonanceService
         await _context.SaveChangesAsync();
         return true;
     }
+
+    public async Task<IEnumerable<OrdonanceDto>> GetFiltered(
+        int? doctorId,
+        int? patientId,
+        DateTime? from,
+        DateTime? to)
+    {
+        var query = _context.Ordonances
+        .Include(o => o.doctor)
+        .Include(o => o.patient)
+        .Include(o => o.ordonanceLignes)
+        .AsQueryable();
+
+        if (doctorId.HasValue)
+            query = query.Where(o => o.doctorId == doctorId);
+
+        if (patientId.HasValue)
+            query = query.Where(o => o.patientId == patientId);
+
+        if (from.HasValue)
+            query = query.Where(o => o.date >= DateOnly.FromDateTime(from.Value));
+
+        if (to.HasValue)
+            query = query.Where(o => o.date <= DateOnly.FromDateTime(to.Value));
+
+        var ordonances = await query.ToListAsync();
+        return ordonances.Select(OrdonanceMapper.ToDto);
+    }
+
 
     public async Task<bool> AttachConsultation(int id, int consultationId)
     {
@@ -124,15 +164,24 @@ public class OrdonanceService
         return true;
     }
 
-    public async Task<IEnumerable<OrdonanceLigne>> GetLignes(int ordonanceId)
+    public async Task<List<OrdonanceLigneDto>> GetLignes(int ordonanceId)
     {
-        return await _context.OrdonanceLignes
+        var lignes = await _context.OrdonanceLignes
             .Where(l => l.ordonanceId == ordonanceId)
             .ToListAsync();
+
+        return lignes.Select(OrdonanceMapper.ToDto).ToList();
     }
 
-    public async Task AddLignes(int ordonanceId, List<OrdonanceLigne> lignes)
+    public async Task<OrdonanceLigneDto?> GetLigne(int ligneId)
     {
+        var ligne = await _context.OrdonanceLignes.FindAsync(ligneId);
+        return ligne == null ? null : OrdonanceMapper.ToDto(ligne);
+    }
+
+    public async Task AddLignes(int ordonanceId, List<OrdonanceLigneDto> lignesDto)
+    {
+        var lignes = lignesDto.Select(OrdonanceMapper.ToEntity).ToList();
         foreach (var l in lignes)
             l.ordonanceId = ordonanceId;
 
@@ -140,10 +189,19 @@ public class OrdonanceService
         await _context.SaveChangesAsync();
     }
 
-    public async Task<bool> UpdateLigne(int ligneId, OrdonanceLigne ligne)
+    public async Task<bool> UpdateLigne(int ligneId, OrdonanceLigneDto dto)
     {
         var existing = await _context.OrdonanceLignes.FindAsync(ligneId);
         if (existing == null) return false;
+
+        var ordonnanceExists = await _context.Ordonances
+        .AnyAsync(o => o.id == dto.ordonanceId);
+
+        if (!ordonnanceExists)
+            throw new InvalidOperationException(
+                $"OrdonnanceId {dto.ordonanceId} invalide");
+
+        var ligne = OrdonanceMapper.ToEntity(dto);
 
         existing.medicamentId = ligne.medicamentId;
         existing.dosage = ligne.dosage;

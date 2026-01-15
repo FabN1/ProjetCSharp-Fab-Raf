@@ -10,11 +10,11 @@ public class OrdonanceLigne
     public int id { get; set; }
     [Required]
     public int ordonanceId { get; set; }
-    [ForeignKey(nameof(ordonanceId))]
+    [ForeignKey("ordonanceId")]
     public Ordonance? ordonance { get; set; }
     [Required]
     public int medicamentId { get; set; }
-    [ForeignKey(nameof(medicamentId))]
+    [ForeignKey("medicamentId")]
     public Médicament? médicament { get; set; }
     [Required]
     [MaxLength(50)]

@@ -10,4 +10,6 @@ public class OrdonanceDto
     public int? consultationId { get; set; }
     public DateOnly date { get; set; }
     public string notes { get; set; } = string.Empty;
+
+    public List<OrdonanceLigneDto> lignes { get; set; } = new();
 }

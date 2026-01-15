@@ -1,120 +1,91 @@
-using KindomHospital.Domain.Entities;
-using KindomHospital.Infrastructure.Data;
 using KindomHospital.Application.DTOs;
 using KindomHospital.Application.Mappers;
-using Microsoft.EntityFrameworkCore;
+using KindomHospital.Domain.Entities;
+using KindomHospital.Domain.Interfaces;
 
 namespace KindomHospital.Application.Services;
 
 public class DoctorService
 {
-    private readonly HospitalDbContext _context;
+    private readonly IDoctorRepository _repository;
 
-    public DoctorService(HospitalDbContext context)
+    public DoctorService(IDoctorRepository repository)
     {
-        _context = context;
+        _repository = repository;
     }
 
     public async Task<List<DoctorDto>> GetAll()
     {
-        var doctors = await _context.Doctors
-            .Include(d => d.Specialty)
-            .ToListAsync();
-
+        var doctors = await _repository.GetAll();
         return doctors.Select(DoctorMapper.ToDto).ToList();
     }
 
     public async Task<DoctorDto?> GetById(int id)
     {
-        var doctor = await _context.Doctors
-            .Include(d => d.Specialty)
-            .FirstOrDefaultAsync(d => d.id == id);
-
+        var doctor = await _repository.GetById(id);
         return doctor == null ? null : DoctorMapper.ToDto(doctor);
     }
 
-    public async Task<Doctor> Create(Doctor doctor)
+    public async Task<int> Create(DoctorDto dto)
     {
-        if (!_context.Specialties.Any(s => s.id == doctor.SpecialtyId))
+        var doctor = DoctorMapper.ToEntity(dto);
+
+        if (!await _repository.SpecialtyExists(doctor.SpecialtyId))
             throw new ArgumentException("SpecialtyId invalide");
 
-        _context.Doctors.Add(doctor);
-        await _context.SaveChangesAsync();
-        return doctor;
+        await _repository.Add(doctor);
+
+        return doctor.id;
     }
 
-    public async Task<bool> Update(Doctor doctor)
+    public async Task<bool> Update(DoctorDto dto)
     {
-        if (!_context.Doctors.Any(d => d.id == doctor.id)) return false;
+        var doctor = DoctorMapper.ToEntity(dto);
 
-        _context.Entry(doctor).State = EntityState.Modified;
-        await _context.SaveChangesAsync();
+        if (!await _repository.Exists(doctor.id))
+            return false;
+
+        await _repository.Update(doctor);
         return true;
     }
 
-    public async Task<bool> Delete(int id)
+    public async Task<SpecialtyDto?> GetSpecialty(int doctorId)
     {
-        var doctor = await _context.Doctors.FindAsync(id);
-        if (doctor == null) return false;
+        var doctor = await _repository.GetById(doctorId);
+        if (doctor == null || doctor.Specialty == null) return null;
 
-        _context.Doctors.Remove(doctor);
-        await _context.SaveChangesAsync();
-        return true;
+        return new SpecialtyDto
+        {
+            id = doctor.Specialty.id,
+            Name = doctor.Specialty.Name
+        };
     }
 
-    public async Task<string?> GetSpecialty(int doctorId)
+    public async Task<IEnumerable<ConsultationDto>> GetConsultations(int doctorId, DateTime? from, DateTime? to)
     {
-        return await _context.Doctors
-            .Where(d => d.id == doctorId)
-            .Select(d => d.Specialty.Name)
-            .FirstOrDefaultAsync();
+        var consultations = await _repository.GetConsultations(doctorId, from, to);
+        return consultations.Select(ConsultationMapper.ToDto);
     }
 
-    public async Task<IEnumerable<Consultation>> GetConsultations(
-    int doctorId, DateTime? from, DateTime? to)
+    public async Task<IEnumerable<PatientDto>> GetPatients(int doctorId)
     {
-        var query = _context.Consultations
-            .Where(c => c.doctorId == doctorId);
-
-        if (from.HasValue) query = query.Where(c => c.Date >= from);
-        if (to.HasValue) query = query.Where(c => c.Date <= to);
-
-        return await query.ToListAsync();
+        var patients = await _repository.GetPatients(doctorId);
+        return patients.Select(PatientMapper.ToDto);
     }
 
-    public async Task<IEnumerable<Patient>> GetPatients(int doctorId)
+    public async Task<IEnumerable<OrdonanceDto>> GetOrdonnances(int doctorId, DateOnly? from, DateOnly? to)
     {
-        return await _context.Consultations
-            .Where(c => c.doctorId == doctorId)
-            .Select(c => c.patient)
-            .Distinct()
-            .ToListAsync();
+        var ordonnances = await _repository.GetOrdonnances(doctorId, from, to);
+        return ordonnances.Select(OrdonanceMapper.ToDto);
     }
 
     public async Task<bool> ChangeSpecialty(int doctorId, int specialtyId)
     {
-        var doctor = await _context.Doctors.FindAsync(doctorId);
-        if (doctor == null) return false;
+        var doctor = await _repository.GetById(doctorId);
+        if (doctor == null || !await _repository.SpecialtyExists(specialtyId)) return false;
 
         doctor.SpecialtyId = specialtyId;
-        await _context.SaveChangesAsync();
+        await _repository.Update(doctor);
         return true;
-    }
-
-    public async Task<IEnumerable<Ordonance>> GetOrdonnances(
-    int doctorId,
-    DateOnly? from,
-    DateOnly? to)
-    {
-        var query = _context.Ordonances
-            .Where(o => o.doctorId == doctorId);
-
-        if (from.HasValue)
-            query = query.Where(o => o.date >= from);
-
-        if (to.HasValue)
-            query = query.Where(o => o.date <= to);
-
-        return await query.ToListAsync();
     }
 }

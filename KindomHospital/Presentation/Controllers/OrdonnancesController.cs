@@ -4,6 +4,7 @@ using KindomHospital.Application.DTOs;
 using KindomHospital.Domain.Entities;
 using KindomHospital.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using KindomHospital.Application.Mappers;
 
 [Route("api/ordonnances")]
 [ApiController]
@@ -17,9 +18,15 @@ public class OrdonancesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<OrdonanceDto>>> GetOrdonances()
+    public async Task<ActionResult<IEnumerable<OrdonanceDto>>> GetOrdonances(
+    [FromQuery] int? doctorId,
+    [FromQuery] int? patientId,
+    [FromQuery] DateTime? from,
+    [FromQuery] DateTime? to)
     {
-        var ordonances = await _service.GetAll();
+        var ordonances = await _service.GetFiltered(
+            doctorId, patientId, from, to);
+
         return Ok(ordonances);
     }
 
@@ -32,11 +39,11 @@ public class OrdonancesController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<OrdonanceDto>> PostOrdonance(Ordonance ordonance)
+    public async Task<ActionResult<OrdonanceDto>> PostOrdonance(OrdonanceDto dto)
     {
         try
         {
-            var created = await _service.Create(ordonance);
+            var created = await _service.Create(dto);
             return CreatedAtAction(nameof(GetOrdonance), new { id = created.id }, created);
         }
         catch (InvalidOperationException ex)
@@ -46,9 +53,9 @@ public class OrdonancesController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> PutOrdonance(int id, Ordonance ordonance)
+    public async Task<IActionResult> PutOrdonance(int id, OrdonanceDto dto)
     {
-        if (!await _service.Update(id, ordonance))
+        if (!await _service.Update(id, dto))
             return NotFound();
         return NoContent();
     }
@@ -80,31 +87,29 @@ public class OrdonancesController : ControllerBase
 
 
     [HttpGet("{id}/lignes")]
-    public async Task<IActionResult> GetLignes(int id)
+    public async Task<ActionResult<IEnumerable<OrdonanceLigneDto>>> GetLignes(int id)
     {
         return Ok(await _service.GetLignes(id));
     }
 
     [HttpPost("{id}/lignes")]
-    public async Task<IActionResult> AddLignes(int id, List<OrdonanceLigne> lignes)
+    public async Task<IActionResult> AddLignes(int id, List<OrdonanceLigneDto> lignesDto)
     {
-        await _service.AddLignes(id, lignes);
-        return Ok(lignes);
+        await _service.AddLignes(id, lignesDto);
+        return Ok(lignesDto);
     }
 
     [HttpGet("{id}/lignes/{ligneId}")]
-    public async Task<IActionResult> GetLigne(int ligneId)
+    public async Task<ActionResult<OrdonanceLigneDto>> GetLigne(int ligneId)
     {
-        var ligne = await _service.GetLignes(ligneId);
+        var ligne = await _service.GetLigne(ligneId);
         return ligne == null ? NotFound() : Ok(ligne);
     }
 
     [HttpPut("{id}/lignes/{ligneId}")]
-    public async Task<IActionResult> UpdateLigne(int ligneId, OrdonanceLigne ligne)
+    public async Task<IActionResult> UpdateLigne(int ligneId, OrdonanceLigneDto dto)
     {
-        return await _service.UpdateLigne(ligneId, ligne)
-            ? NoContent()
-            : NotFound();
+        return await _service.UpdateLigne(ligneId, dto) ? NoContent() : NotFound();
     }
 
     [HttpDelete("{id}/lignes/{ligneId}")]

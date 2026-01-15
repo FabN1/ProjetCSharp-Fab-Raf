@@ -25,7 +25,7 @@ public class SpecialtiesController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<SpecialtyDto>> GetSpecialty(int id)
     {
-        var specialty = await _service.GetByIdAsync(id);
+        var specialty = await _service.GetById(id);
         if (specialty == null) return NotFound();
         return Ok(specialty);
     }
@@ -33,7 +33,7 @@ public class SpecialtiesController : ControllerBase
     [HttpGet("{id}/doctors")]
     public async Task<IActionResult> GetDoctorsBySpecialty(int id)
     {
-        var doctors = await _service.GetDoctorsBySpecialty(id);
+        var doctors = await _service.GetDoctors(id);
         return Ok(doctors);
     }
 }

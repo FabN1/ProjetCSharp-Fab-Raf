@@ -18,10 +18,10 @@ public class ConsultationsController : ControllerBase
 
     [HttpGet]
     public async Task<IActionResult> GetConsultations(
-        int? doctorId,
-        int? patientId,
-        DateTime? from,
-        DateTime? to)
+        [FromQuery] int? doctorId,
+        [FromQuery] int? patientId,
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to)
     {
         var result = await _service.GetFiltered(
             doctorId, patientId, from, to);
@@ -38,11 +38,11 @@ public class ConsultationsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<ConsultationDto>> PostConsultation(Consultation consultation)
+    public async Task<ActionResult<ConsultationDto>> PostConsultation(ConsultationDto dto)
     {
         try
         {
-            var created = await _service.Create(consultation);
+            var created = await _service.Create(dto);
             return CreatedAtAction(nameof(GetConsultation), new { id = created.id }, created);
         }
         catch (InvalidOperationException ex)
@@ -52,9 +52,9 @@ public class ConsultationsController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> PutConsultation(int id, Consultation consultation)
+    public async Task<IActionResult> PutConsultation(int id, ConsultationDto dto)
     {
-        if (!await _service.Update(id, consultation))
+        if (!await _service.Update(id, dto))
             return NotFound();
         return NoContent();
     }
@@ -68,16 +68,16 @@ public class ConsultationsController : ControllerBase
     }
 
     [HttpGet("{id}/ordonnances")]
-    public async Task<IActionResult> GetOrdonnances(int id)
+    public async Task<ActionResult<IEnumerable<OrdonanceDto>>> GetOrdonnances(int id)
     {
         var ordonnances = await _service.GetOrdonnances(id);
         return Ok(ordonnances);
     }
 
     [HttpPost("{id}/ordonnances")]
-    public async Task<IActionResult> CreateOrdonnance(int id, Ordonance ordonnance)
+    public async Task<ActionResult<OrdonanceDto>> CreateOrdonnance(int id, OrdonanceDto dto)
     {
-        var created = await _service.CreateOrdonnance(id, ordonnance);
+        var created = await _service.CreateOrdonnance(id, dto);
         return CreatedAtAction(nameof(GetOrdonnances), new { id }, created);
     }
 }

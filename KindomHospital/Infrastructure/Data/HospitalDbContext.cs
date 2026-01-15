@@ -2,7 +2,6 @@ using KindomHospital.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace KindomHospital.Infrastructure.Data;
-
 public class HospitalDbContext : DbContext
 {
     public HospitalDbContext(DbContextOptions<HospitalDbContext> options)

@@ -1,3 +1,4 @@
+using KindomHospital.Infrastructure.Data.Seed;
 using KindomHospital.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -21,6 +22,13 @@ builder.Services.AddScoped<KindomHospital.Application.Services.PatientService>()
 builder.Services.AddScoped<KindomHospital.Application.Services.SpecialtyService>();
 builder.Services.AddScoped<KindomHospital.Application.Services.ConsultationService>();
 builder.Services.AddScoped<KindomHospital.Application.Services.OrdonanceService>();
+
+builder.Services.AddScoped<KindomHospital.Domain.Interfaces.IDoctorRepository, KindomHospital.Infrastructure.Repositories.DoctorRepository>();
+builder.Services.AddScoped<KindomHospital.Domain.Interfaces.IMedicamentRepository, KindomHospital.Infrastructure.Repositories.MedicamentRepository>();
+builder.Services.AddScoped<KindomHospital.Domain.Interfaces.IPatientRepository, KindomHospital.Infrastructure.Repositories.PatientRepository>();
+builder.Services.AddScoped<KindomHospital.Domain.Interfaces.ISpecialtyRepository, KindomHospital.Infrastructure.Repositories.SpecialtyRepository>();
+builder.Services.AddScoped<KindomHospital.Domain.Interfaces.IConsultationsRepository, KindomHospital.Infrastructure.Repositories.ConsultationsRepository>();
+builder.Services.AddScoped<KindomHospital.Domain.Interfaces.IOrdonanceRepository, KindomHospital.Infrastructure.Repositories.OrdonanceRepository>();
 
 var app = builder.Build();
 

@@ -24,39 +24,36 @@ public class DoctorsController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<DoctorDto>> GetDoctor(int id)
+    public async Task<ActionResult<DoctorDto>> GetById(int id)
     {
         var doctor = await _service.GetById(id);
-        if (doctor == null) return NotFound();
+        if (doctor == null)
+        {
+            return NotFound();
+        }
         return Ok(doctor);
     }
 
     [HttpPost]
-    public async Task<ActionResult<Doctor>> PostDoctor(Doctor doctor)
+    public async Task<ActionResult<DoctorDto>> PostDoctor(DoctorDto dto)
     {
-        try {
-            var created = await _service.Create(doctor);
-            return CreatedAtAction(nameof(GetDoctor), new { id = created.id }, created);
-        }   
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var id = await _service.Create(dto);
+        return CreatedAtAction(nameof(GetById), new { id }, null);
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> PutDoctor(int id, Doctor doctor)
+    public async Task<IActionResult> PutDoctor(int id, DoctorDto dto)
     {
-        if (id != doctor.id) return BadRequest();
+        if (id != dto.id) return BadRequest();
 
-        var updated = await _service.Update(doctor);
+        var updated = await _service.Update(dto);
         if (!updated) return NotFound();
 
         return NoContent();
     }
 
     [HttpGet("{id}/specialty")]
-    public async Task<IActionResult> GetDoctorSpecialty(int id)
+    public async Task<ActionResult<SpecialtyDto>> GetDoctorSpecialty(int id)
     {
         var specialty = await _service.GetSpecialty(id);
         return specialty == null ? NotFound() : Ok(specialty);
@@ -70,20 +67,20 @@ public class DoctorsController : ControllerBase
     }
 
     [HttpGet("{id}/consultations")]
-    public async Task<IActionResult> GetDoctorConsultations(
+    public async Task<ActionResult<IEnumerable<ConsultationDto>>> GetDoctorConsultations(
     int id, DateTime? from, DateTime? to)
     {
         return Ok(await _service.GetConsultations(id, from, to));
     }
 
     [HttpGet("{id}/patients")]
-    public async Task<IActionResult> GetDoctorPatients(int id)
+    public async Task<ActionResult<IEnumerable<PatientDto>>> GetDoctorPatients(int id)
     {
         return Ok(await _service.GetPatients(id));
     }
 
     [HttpGet("{id}/ordonnances")]
-    public async Task<IActionResult> GetDoctorOrdonnances(
+    public async Task<ActionResult<IEnumerable<OrdonanceDto>>> GetDoctorOrdonnances(
         int id,
         DateOnly? from,
         DateOnly? to)

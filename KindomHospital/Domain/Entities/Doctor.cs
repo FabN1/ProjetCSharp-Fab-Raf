@@ -11,7 +11,7 @@ public class Doctor
     [Required]
     public int SpecialtyId { get; set; }
 
-    [ForeignKey(nameof(SpecialtyId))]
+    [ForeignKey("SpecialtyId")]
     public Specialty? Specialty { get; set; }
 
     [Required]

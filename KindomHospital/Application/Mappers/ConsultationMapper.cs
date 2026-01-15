@@ -14,4 +14,14 @@ public static class ConsultationMapper
         hour = c.hour,
         reason = c.reason
     };
+
+    public static Consultation ToEntity(ConsultationDto dto) => new Consultation
+    {
+        id = dto.id,
+        doctorId = dto.doctorId,
+        patientId = dto.patientId,
+        Date = dto.Date,
+        hour = dto.hour,
+        reason = dto.reason
+    };
 }

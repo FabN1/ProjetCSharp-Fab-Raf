@@ -10,6 +10,17 @@ public static class DoctorMapper
         id = doctor.id,
         FirstName = doctor.firstName,
         LastName = doctor.lastName,
-        SpecialtyId = doctor.SpecialtyId
+        SpecialtyId = doctor.SpecialtyId,
+        SpecialtyName = doctor.Specialty?.Name ?? string.Empty
     };
+    public static Doctor ToEntity(DoctorDto dto)
+    {
+        return new Doctor
+        {
+            id = dto.id,
+            firstName = dto.FirstName,
+            lastName = dto.LastName,
+            SpecialtyId = dto.SpecialtyId
+        };
+    }
 }

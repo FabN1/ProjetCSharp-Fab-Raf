@@ -43,14 +43,16 @@ Le projet suit une séparation en couches  minimale : `Presentation`, `Applicati
 - `Domain/`
   - `Domain/Entities/` : entités et objets de valeur représentant le modèle de domaine (ex. `WeatherForecast` si pertinent).
   - Rôle : contenir les entités et logique du domaine pur.
+  - `Domain/Interfaces/` : interfaces pour les dépôts (repositories) et autres abstractions que la couche `Infrastructure` implémente.
 
 - `Infrastructure/`
   - `Infrastructure/Migrations/` : migrations de base de données liées au modèle de domaine (si vous utilisez EF Core ici).
   - `Infrastructure/Configurations/` : configurations du modèle (ex. `IEntityTypeConfiguration<T>` pour EF Core) et règles de mapping/domaine.
   - `Infrastructure/Repositories/` : implémentations concrètes des interfaces de dépôt (repositories) pour accéder aux données (ex. via EF Core). 
   - Rôle : contenir les règles métier, invariants...
-  - `Infrastructure/Data/` : contexte de base de données.
-  - `Infrastructure/Data/csv` : fichiers CSV utilisés pour les données de la basse de donnée.
+  - `Infrastructure/Data/` : Cette couche contient tout ce qui concerne l’accès à la base de données
+  - `Infrastructure/Data/Seed` : Contient les classes et méthodes pour le seeding de la base de données avec des données initiales.
+  - `Infrastructure/Data/csv` : Contient les fichiers CSV.
 
 ## Intégration et responsabilités
 

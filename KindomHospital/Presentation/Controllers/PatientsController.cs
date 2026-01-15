@@ -34,18 +34,18 @@ public class PatientsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<Patient>> PostPatient(Patient patient)
+    public async Task<ActionResult<PatientDto>> PostPatient(PatientDto dto)
     {
-        var created = await _service.Create(patient);
+        var created = await _service.Create(dto);
         return CreatedAtAction(nameof(GetPatient), new { id = created.id }, created);
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> PutPatient(int id, Patient patient)
+    public async Task<IActionResult> PutPatient(int id, PatientDto dto)
     {
-        if (id != patient.id) return BadRequest();
+        if (id != dto.id) return BadRequest();
 
-        var updated = await _service.Update(patient);
+        var updated = await _service.Update(dto);
         if (!updated) return NotFound();
 
         return NoContent();
@@ -68,14 +68,14 @@ public class PatientsController : ControllerBase
     }
 
     [HttpGet("{id}/consultations")]
-    public async Task<IActionResult> GetPatientConsultations(int id)
+    public async Task<ActionResult<IEnumerable<ConsultationDto>>> GetPatientConsultations(int id)
     {
         var consultations = await _service.GetConsultations(id);
         return Ok(consultations);
     }
 
     [HttpGet("{id}/ordonnances")]
-    public async Task<IActionResult> GetPatientOrdonnances(int id)
+    public async Task<ActionResult<IEnumerable<OrdonanceDto>>> GetPatientOrdonnances(int id)
     {
         var ordonnances = await _service.GetOrdonnances(id);
         return Ok(ordonnances);

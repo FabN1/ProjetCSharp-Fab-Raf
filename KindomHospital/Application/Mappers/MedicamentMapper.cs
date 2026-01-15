@@ -13,4 +13,13 @@ public static class MedicamentMapper
         strength = m.strength,
         atcCode = m.atcCode
     };
+
+    public static Médicament ToEntity(MedicamentDto dto) => new Médicament
+    {
+        id = dto.id,
+        name = dto.name,
+        dosageForm = dto.dosageForm,
+        strength = dto.strength,
+        atcCode = dto.atcCode
+    };
 }
