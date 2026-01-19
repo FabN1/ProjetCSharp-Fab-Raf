@@ -33,9 +33,7 @@ public static class MedicamentSeeder
                     ? cols[3].Trim()[..30]
                     : cols[3].Trim(),
 
-                atcCode = string.IsNullOrWhiteSpace(cols[4])
-                    ? null
-                    : cols[4].Trim().Length > 20
+                atcCode = cols[4].Trim().Length > 20
                         ? cols[4].Trim()[..20]
                         : cols[4].Trim()
             };

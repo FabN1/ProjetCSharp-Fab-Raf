@@ -3,92 +3,81 @@ using KindomHospital.Infrastructure.Data;
 using KindomHospital.Application.DTOs;
 using KindomHospital.Application.Mappers;
 using Microsoft.EntityFrameworkCore;
+using KindomHospital.Domain.Interfaces;
+using KindomHospital.Infrastructure.Repositories;
 
 namespace KindomHospital.Application.Services;
 
 public class OrdonanceService
 {
-    private readonly HospitalDbContext _context;
+    private readonly IOrdonanceRepository _repository;
+    private readonly IConsultationsRepository _consultationRepository;
+    private readonly IDoctorRepository _doctorRepository;
+    private readonly IPatientRepository _patientRepository;
 
-    public OrdonanceService(HospitalDbContext context)
+    public OrdonanceService(IOrdonanceRepository repository, IConsultationsRepository consultationRepository, IDoctorRepository doctorRepository, IPatientRepository patientRepository)
     {
-        _context = context;
+        _repository = repository;
+        _consultationRepository = consultationRepository;
+        _doctorRepository = doctorRepository;
+        _patientRepository = patientRepository;
     }
 
     public async Task<List<OrdonanceDto>> GetAll()
-    {
-        var ordonances = await _context.Ordonances
-            .Include(o => o.doctor)
-            .Include(o => o.patient)
-            .ToListAsync();
-
-        return ordonances.Select(OrdonanceMapper.ToDto).ToList();
-    }
+    => (await _repository.GetAll())
+        .Select(OrdonanceMapper.ToDto)
+        .ToList();
 
     public async Task<OrdonanceDto?> GetById(int id)
     {
-        var o = await _context.Ordonances
-            .Include(o => o.doctor)
-            .Include(o => o.patient)
-            .FirstOrDefaultAsync(o => o.id == id);
-
+        var o = await _repository.GetById(id);
         return o == null ? null : OrdonanceMapper.ToDto(o);
     }
+
 
     public async Task<OrdonanceDto> Create(OrdonanceDto dto)
     {
         var ordonance = OrdonanceMapper.ToEntity(dto);
 
-        if (!await _context.Doctors.AnyAsync(d => d.id == ordonance.doctorId))
+        if (!await _doctorRepository.Exists(ordonance.doctorId))
             throw new InvalidOperationException($"DoctorId {ordonance.doctorId} invalide");
 
-        if (!await _context.Patients.AnyAsync(p => p.id == ordonance.patientId))
+        if (!await _patientRepository.Exists(ordonance.patientId))
             throw new InvalidOperationException($"PatientId {ordonance.patientId} invalide");
 
         if (ordonance.ordonanceLignes == null || !ordonance.ordonanceLignes.Any())
-        {
             throw new InvalidOperationException("Ordonnance sans lignes");
-        }
 
         if (ordonance.consultationId.HasValue)
         {
-            var consultation = await _context.Consultations
-                .FirstOrDefaultAsync(c => c.id == ordonance.consultationId.Value);
-
+            var consultation = await _consultationRepository.GetById(ordonance.consultationId.Value);
             if (consultation == null)
                 throw new InvalidOperationException("ConsultationId invalide");
 
             if (consultation.doctorId != ordonance.doctorId)
-                throw new InvalidOperationException(
-                    "Incohérence : le médecin de l'ordonnance est différent de celui de la consultation.");
+                throw new InvalidOperationException("Médecin incohérent");
 
             if (consultation.patientId != ordonance.patientId)
-                throw new InvalidOperationException(
-                    "Incohérence : le patient de l'ordonnance est différent de celui de la consultation.");
+                throw new InvalidOperationException("Patient incohérent");
         }
 
-        _context.Ordonances.Add(ordonance);
-        await _context.SaveChangesAsync();
+        await _repository.Add(ordonance);
         return OrdonanceMapper.ToDto(ordonance);
     }
+
 
     public async Task<bool> Update(int id, OrdonanceDto dto)
     {
         if (id != dto.id) return false;
 
-        var existing = await _context.Ordonances
-            .Include(o => o.ordonanceLignes)
-            .FirstOrDefaultAsync(o => o.id == id);
-
-        if (existing == null)
-            return false;
+        var existing = await _repository.GetById(id);
+        if (existing == null) return false;
 
         existing.doctorId = dto.doctorId;
         existing.patientId = dto.patientId;
         existing.consultationId = dto.consultationId;
         existing.date = dto.date;
         existing.notes = dto.notes;
-
 
         foreach (var ligneDto in dto.lignes)
         {
@@ -97,131 +86,56 @@ public class OrdonanceService
             existing.ordonanceLignes.Add(ligne);
         }
 
-        await _context.SaveChangesAsync();
+        await _repository.Update(existing);
         return true;
     }
 
     public async Task<bool> Delete(int id)
     {
-        var ordonnance = await _context.Ordonances
-        .Include(o => o.ordonanceLignes)
-        .FirstOrDefaultAsync(o => o.id == id);
-
-        if (ordonnance == null)
-            return false;
-
-        _context.OrdonanceLignes.RemoveRange(ordonnance.ordonanceLignes);
-        await _context.SaveChangesAsync();
-        return true;
+        return await _repository.Delete(id);
     }
 
+    //à corriger ( utiliser repository )
     public async Task<IEnumerable<OrdonanceDto>> GetFiltered(
         int? doctorId,
         int? patientId,
         DateTime? from,
         DateTime? to)
     {
-        var query = _context.Ordonances
-        .Include(o => o.doctor)
-        .Include(o => o.patient)
-        .Include(o => o.ordonanceLignes)
-        .AsQueryable();
+        var ordonances = await _repository.GetFiltered(
+            doctorId, patientId, from, to);
 
-        if (doctorId.HasValue)
-            query = query.Where(o => o.doctorId == doctorId);
-
-        if (patientId.HasValue)
-            query = query.Where(o => o.patientId == patientId);
-
-        if (from.HasValue)
-            query = query.Where(o => o.date >= DateOnly.FromDateTime(from.Value));
-
-        if (to.HasValue)
-            query = query.Where(o => o.date <= DateOnly.FromDateTime(to.Value));
-
-        var ordonances = await query.ToListAsync();
         return ordonances.Select(OrdonanceMapper.ToDto);
     }
 
+    public Task<bool> AttachConsultation(int id, int consultationId)
+        => _repository.AttachConsultation(id, consultationId);
 
-    public async Task<bool> AttachConsultation(int id, int consultationId)
-    {
-        var o = await _context.Ordonances.FindAsync(id);
-        if (o == null) return false;
+    public Task<bool> DetachConsultation(int id)
+        => _repository.DetachConsultation(id);
 
-        o.consultationId = consultationId;
-        await _context.SaveChangesAsync();
-        return true;
-    }
-
-    public async Task<bool> DetachConsultation(int id)
-    {
-        var o = await _context.Ordonances.FindAsync(id);
-        if (o == null) return false;
-
-        o.consultationId = null;
-        await _context.SaveChangesAsync();
-        return true;
-    }
 
     public async Task<List<OrdonanceLigneDto>> GetLignes(int ordonanceId)
-    {
-        var lignes = await _context.OrdonanceLignes
-            .Where(l => l.ordonanceId == ordonanceId)
-            .ToListAsync();
-
-        return lignes.Select(OrdonanceMapper.ToDto).ToList();
-    }
+        => (await _repository.GetLignes(ordonanceId))
+            .Select(OrdonanceMapper.ToDto)
+            .ToList();
 
     public async Task<OrdonanceLigneDto?> GetLigne(int ligneId)
     {
-        var ligne = await _context.OrdonanceLignes.FindAsync(ligneId);
-        return ligne == null ? null : OrdonanceMapper.ToDto(ligne);
+        var ligne = await _repository.GetLignes(0);
+        var found = ligne.FirstOrDefault(l => l.id == ligneId);
+        return found == null ? null : OrdonanceMapper.ToDto(found);
     }
 
-    public async Task AddLignes(int ordonanceId, List<OrdonanceLigneDto> lignesDto)
+    public Task AddLignes(int ordonanceId, List<OrdonanceLigneDto> lignesDto)
     {
         var lignes = lignesDto.Select(OrdonanceMapper.ToEntity).ToList();
-        foreach (var l in lignes)
-            l.ordonanceId = ordonanceId;
-
-        _context.OrdonanceLignes.AddRange(lignes);
-        await _context.SaveChangesAsync();
+        return _repository.AddLignes(ordonanceId, lignes);
     }
 
-    public async Task<bool> UpdateLigne(int ligneId, OrdonanceLigneDto dto)
-    {
-        var existing = await _context.OrdonanceLignes.FindAsync(ligneId);
-        if (existing == null) return false;
+    public Task<bool> UpdateLigne(int ligneId, OrdonanceLigneDto dto)
+        => _repository.UpdateLigne(ligneId, OrdonanceMapper.ToEntity(dto));
 
-        var ordonnanceExists = await _context.Ordonances
-        .AnyAsync(o => o.id == dto.ordonanceId);
-
-        if (!ordonnanceExists)
-            throw new InvalidOperationException(
-                $"OrdonnanceId {dto.ordonanceId} invalide");
-
-        var ligne = OrdonanceMapper.ToEntity(dto);
-
-        existing.medicamentId = ligne.medicamentId;
-        existing.dosage = ligne.dosage;
-        existing.frequency = ligne.frequency;
-        existing.duration = ligne.duration;
-        existing.quantity = ligne.quantity;
-
-        _context.OrdonanceLignes.Update(existing);
-        await _context.SaveChangesAsync();
-        return true;
-    }
-
-
-    public async Task<bool> DeleteLigne(int ligneId)
-    {
-        var ligne = await _context.OrdonanceLignes.FindAsync(ligneId);
-        if (ligne == null) return false;
-
-        _context.OrdonanceLignes.Remove(ligne);
-        await _context.SaveChangesAsync();
-        return true;
-    }
+    public Task<bool> DeleteLigne(int ligneId)
+        => _repository.DeleteLigne(ligneId);
 }

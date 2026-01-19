@@ -9,6 +9,7 @@ public interface IOrdonanceRepository
     Task Add(Ordonance ordonance);
     Task Update(Ordonance ordonance);
     Task<bool> Exists(int id);
+    Task<bool> Delete(int id);
     Task<List<Ordonance>> GetFiltered(
         int? doctorId,
         int? patientId,

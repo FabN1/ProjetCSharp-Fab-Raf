@@ -64,4 +64,7 @@ public class PatientRepository : IPatientRepository
             .Where(o => o.patientId == patientId)
             .ToListAsync();
     }
+
+    public Task<bool> Exists(int id)
+        => _context.Patients.AnyAsync(p => p.id == id);
 }

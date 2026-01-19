@@ -43,6 +43,23 @@ public class OrdonanceRepository : IOrdonanceRepository
     public Task<bool> Exists(int id)
         => _context.Ordonances.AnyAsync(o => o.id == id);
 
+    public async Task<bool> Delete(int id)
+    {
+        var ordonnance = await _context.Ordonances
+            .Include(o => o.ordonanceLignes)
+            .FirstOrDefaultAsync(o => o.id == id);
+
+        if (ordonnance == null)
+            return false;
+
+        _context.OrdonanceLignes.RemoveRange(ordonnance.ordonanceLignes);
+
+        _context.Ordonances.Remove(ordonnance);
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<List<Ordonance>> GetFiltered(
     int? doctorId,
     int? patientId,

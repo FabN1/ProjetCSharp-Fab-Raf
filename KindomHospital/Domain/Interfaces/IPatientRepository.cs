@@ -9,6 +9,7 @@ public interface IPatientRepository
     Task Add(Patient patient);
     Task<bool> Update(Patient patient);
     Task<bool> Delete(int id);
+    Task<bool> Exists(int id);
     Task<List<Consultation>> GetConsultations(int patientId);
     Task<List<Ordonance>> GetOrdonnances(int patientId);
 }
